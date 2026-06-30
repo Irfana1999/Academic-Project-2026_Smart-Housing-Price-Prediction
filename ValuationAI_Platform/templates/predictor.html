@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Valuator | ValuationAI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .sidebar { position: fixed; left: 0; top: 0; width: 260px; height: 100%; background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); box-shadow: 2px 0 10px rgba(0,0,0,0.1); z-index: 1000; }
+        .sidebar-header { padding: 30px 20px; text-align: center; border-bottom: 1px solid #e0e0e0; }
+        .sidebar-header i { font-size: 50px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .sidebar-header h3 { margin-top: 10px; color: #333; }
+        .sidebar-menu { padding: 20px 0; }
+        .menu-item { padding: 12px 25px; margin: 5px 15px; display: flex; align-items: center; gap: 15px; color: #666; cursor: pointer; transition: all 0.3s; border-radius: 12px; }
+        .menu-item:hover, .menu-item.active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; transform: translateX(5px); }
+        .main-content { margin-left: 260px; padding: 20px; }
+        .top-bar { background: rgba(255,255,255,0.95); border-radius: 15px; padding: 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .logout-btn { background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%); color: white; border: none; padding: 10px 20px; border-radius: 10px; cursor: pointer; }
+        .predictor-container { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; }
+        .form-card, .result-card { background: rgba(255,255,255,0.95); border-radius: 20px; padding: 30px; }
+        .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        .input-group { margin-bottom: 20px; }
+        .input-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #333; }
+        input, select { width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 10px; font-family: 'Inter', sans-serif; }
+        input:focus, select:focus { outline: none; border-color: #764ba2; }
+        button { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 15px; border-radius: 12px; width: 100%; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 20px; transition: transform 0.2s; }
+        button:hover { transform: translateY(-2px); }
+        .price-display { text-align: center; padding: 25px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 15px; color: white; margin-bottom: 25px; }
+        .price-value { font-size: 42px; font-weight: bold; margin: 15px 0; }
+        .insight-item { padding: 12px; background: rgba(118,75,162,0.1); border-radius: 10px; margin: 10px 0; font-size: 14px; }
+        .metric-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 20px 0; }
+        .metric-card { background: rgba(118,75,162,0.1); padding: 12px; border-radius: 10px; text-align: center; }
+        .loading { display: none; text-align: center; margin-top: 20px; }
+        .spinner { border: 3px solid #f3f3f3; border-top: 3px solid #764ba2; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 0 auto; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (max-width: 768px) { .sidebar { left: -260px; } .main-content { margin-left: 0; } .predictor-container { grid-template-columns: 1fr; } .form-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header"><i class="fas fa-chart-line"></i><h3>ValuationAI</h3></div>
+        <div class="sidebar-menu">
+            <div class="menu-item" onclick="location.href='/dashboard'"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></div>
+            <div class="menu-item active" onclick="location.href='/predictor'"><i class="fas fa-calculator"></i><span>AI Valuator</span></div>
+            <div class="menu-item" onclick="location.href='/analytics'"><i class="fas fa-chart-bar"></i><span>Analytics</span></div>
+            <div class="menu-item" onclick="location.href='/market-insights'"><i class="fas fa-brain"></i><span>Market Intel</span></div>
+        </div>
+    </div>
+    <div class="main-content">
+        <div class="top-bar"><h2>AI Property Valuator</h2><button class="logout-btn" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button></div>
+        <div class="predictor-container">
+            <div class="form-card">
+                <h3 style="margin-bottom: 10px;">Property Details</h3>
+                <p style="color: #666; margin-bottom: 20px; font-size: 14px;">Enter the property specifications for AI valuation</p>
+                <form id="predictForm">
+                    <div class="form-grid">
+                        <div class="input-group"><label>🏠 Area (sq ft)</label><input type="number" id="area" required value="2000"></div>
+                        <div class="input-group"><label>🛏️ Bedrooms</label><input type="number" id="bedrooms" required value="3"></div>
+                        <div class="input-group"><label>🚿 Bathrooms</label><input type="number" id="bathrooms" required step="0.5" value="2"></div>
+                        <div class="input-group"><label>📐 Stories</label><input type="number" id="stories" required value="2"></div>
+                        <div class="input-group"><label>🅿️ Parking</label><input type="number" id="parking" value="1"></div>
+                        <div class="input-group"><label>📅 Year Built</label><input type="number" id="year_built" value="2020" min="1970" max="2050"></div>
+                        <div class="input-group"><label>🛣️ Main Road</label><select id="mainroad"><option value="Yes">Yes</option><option value="No">No</option></select></div>
+                        <div class="input-group"><label>❄️ Air Conditioning</label><select id="airconditioning"><option value="Yes">Yes</option><option value="No">No</option></select></div>
+                        <div class="input-group"><label>⭐ Premium Zone</label><select id="prefarea"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+                        <div class="input-group"><label>🏘️ Sector</label><select id="neighborhood"><option value="A">A - Elite</option><option value="B">B - Premium</option><option value="C">C - Standard</option><option value="D">D - Developing</option><option value="E">E - Affordable</option></select></div>
+                    </div>
+                    <button type="submit"><i class="fas fa-chart-line"></i> Generate Valuation</button>
+                </form>
+                <div class="loading" id="loading"><div class="spinner"></div><p style="margin-top: 10px;">AI analyzing market data...</p></div>
+            </div>
+            <div class="result-card">
+                <div class="price-display">
+                    <div style="font-size: 14px; opacity: 0.9;">Estimated Market Value</div>
+                    <div class="price-value" id="predictedPrice">$---</div>
+                </div>
+                <div class="metric-grid" id="metrics"></div>
+                <div id="insightsList"></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        document.getElementById('predictForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('predictedPrice').textContent = 'Calculating...';
+            
+            const formData = {
+                area: parseFloat(document.getElementById('area').value),
+                bedrooms: parseInt(document.getElementById('bedrooms').value),
+                bathrooms: parseFloat(document.getElementById('bathrooms').value),
+                stories: parseInt(document.getElementById('stories').value),
+                mainroad: document.getElementById('mainroad').value,
+                guestroom: 'No',
+                basement: 'No',
+                hotwaterheating: 'No',
+                airconditioning: document.getElementById('airconditioning').value,
+                parking: parseInt(document.getElementById('parking').value),
+                prefarea: document.getElementById('prefarea').value,
+                furnishingstatus: 'Semi-Furnished',
+                house_age: 2025 - parseInt(document.getElementById('year_built').value),
+                neighborhood: document.getElementById('neighborhood').value,
+                year_built: parseInt(document.getElementById('year_built').value)
+            };
+            
+            try {
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+                const result = await response.json();
+                if(result.success) {
+                    document.getElementById('predictedPrice').textContent = result.formatted_price;
+                    document.getElementById('metrics').innerHTML = `
+                        <div class="metric-card"><strong>${result.price_per_sqft}</strong><br><small>Price/sq ft</small></div>
+                        <div class="metric-card"><strong>${result.estimated_rent}</strong><br><small>Monthly Rent</small></div>
+                        <div class="metric-card"><strong>${result.roi}</strong><br><small>ROI Potential</small></div>
+                        <div class="metric-card"><strong>${result.confidence}%</strong><br><small>AI Confidence</small></div>
+                    `;
+                    if(result.insights) {
+                        document.getElementById('insightsList').innerHTML = '<h4 style="margin-bottom: 15px;">🤖 AI Insights</h4>' + 
+                            result.insights.map(i => `<div class="insight-item">${i}</div>`).join('');
+                    }
+                }
+            } catch(error) {
+                document.getElementById('predictedPrice').textContent = 'Error';
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        });
+        async function logout() { await fetch('/api/logout', { method: 'POST' }); window.location.href = '/'; }
+    </script>
+</body>
+</html>
